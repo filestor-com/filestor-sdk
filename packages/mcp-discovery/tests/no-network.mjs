@@ -1,0 +1,14 @@
+import net from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
+import dns from 'node:dns';
+import dgram from 'node:dgram';
+import { syncBuiltinESMExports } from 'node:module';
+let attempted = false;
+const refuse = () => { attempted = true; throw new Error('NETWORK_FORBIDDEN'); };
+net.connect = net.createConnection = refuse; net.Socket.prototype.connect = refuse; net.Server.prototype.listen = refuse;
+http.request = http.get = https.request = https.get = refuse;
+dns.lookup = dns.resolve = refuse; dns.promises.lookup = dns.promises.resolve = refuse;
+dgram.createSocket = refuse; globalThis.fetch = refuse; globalThis.WebSocket = refuse;
+syncBuiltinESMExports();
+process.on('exit', () => { if (attempted) process.exitCode = 97; });

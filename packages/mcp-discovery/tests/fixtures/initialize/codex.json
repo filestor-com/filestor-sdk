@@ -1,0 +1,28 @@
+{
+  "client": "Codex CLI 0.169.0 (x86_64-unknown-linux-musl standalone build)",
+  "recorded": "2026-11-21",
+  "how": "The initialize request the Codex CLI sent to a stdio recorder server at session start under `codex exec`, with CODEX_HOME set to an empty scratch directory and no credentials (the model request then failed with 401). Recorded verbatim. Source: openai/codex a0436d6, codex-rs/codex-mcp/src/rmcp_client.rs:1445, `Implementation::new(\"codex-mcp-client\", env!(\"CARGO_PKG_VERSION\")).with_title(\"Codex\")`.",
+  "expectedLabel": "codex/0.169.0",
+  "initialize": {
+    "jsonrpc": "2.0",
+    "id": 0,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {
+        "experimental": {
+          "codex/auth-change": {}
+        },
+        "elicitation": {
+          "form": {},
+          "url": {}
+        }
+      },
+      "clientInfo": {
+        "name": "codex-mcp-client",
+        "title": "Codex",
+        "version": "0.169.0"
+      }
+    }
+  }
+}

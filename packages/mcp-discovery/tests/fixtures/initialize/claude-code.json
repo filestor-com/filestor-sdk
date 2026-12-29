@@ -1,0 +1,30 @@
+{
+  "client": "Claude Code 2.1.330 (Linux x86-64 native build)",
+  "recorded": "2026-11-21",
+  "how": "The first initialize request Claude Code sent to a stdio recorder server during `claude mcp list` (its MCP health check), with CLAUDE_CONFIG_DIR set to an empty scratch directory. Recorded verbatim; no model request was made.",
+  "expectedLabel": "claude-code/2.1.330",
+  "initialize": {
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {
+        "roots": {
+          "listChanged": true
+        },
+        "elicitation": {
+          "form": {},
+          "url": {}
+        }
+      },
+      "clientInfo": {
+        "name": "claude-code",
+        "title": "Claude Code",
+        "version": "2.1.330",
+        "description": "Anthropic's agentic coding tool",
+        "websiteUrl": "https://claude.com/claude-code"
+      }
+    },
+    "jsonrpc": "2.0",
+    "id": 0
+  }
+}
