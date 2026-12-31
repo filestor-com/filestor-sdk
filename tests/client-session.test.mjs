@@ -20,15 +20,15 @@ const listing = { entries: [], nextCursor: null };
 const signIn = { mediaType: 'application/json', body: { email: 'a@example.com', password: secret } };
 const noHeader = (call, name) => assert.equal(call.init.headers.get(name), null, `${name} must not be sent`);
 
-test('exact supported sets: 209 session, 138 apiToken (25 with no credentials, 113 with the token)', () => {
+test('exact supported sets: 210 session, 139 apiToken (25 with no credentials, 114 with the token)', () => {
   const session = ids('session');
-  assert.equal(session.length, 209);
+  assert.equal(session.length, 210);
   assert.deepEqual(Object.keys(catalog).filter((id) => !session.includes(id)).sort(), ['account.organizationSlugs.check', 'account.organizations.create', 'account.organizations.leave', 'account.organizations.list', 'account.sessions.list', 'account.sessions.revoke', 'account.sessions.revokeAll', 'agents.enroll', 'apiToken.actionProof.cancel', 'apiToken.actionProof.get', 'apiToken.owned.list', 'apiToken.owned.rename',
     'apiToken.owned.revoke', 'apiToken.self.get', 'apiToken.self.revoke', 'invitation.startGoogle', 'organization.bound.delete', 'organization.bound.update',
     'organization.invitations.cancel', 'organization.invitations.create', 'signup.startGoogle']);
   const publicIds = ids('apiToken').filter((id) => catalog[id]['x-filestor-execution'].modes.apiToken.credentials === 'none');
   assert.deepEqual(publicIds, ids('none'));
-  assert.equal(ids('apiToken').length, 138);
+  assert.equal(ids('apiToken').length, 139);
   for (const operation of Object.values(catalog)) {
     const { session: s, apiToken: t } = operation['x-filestor-execution'].modes;
     if (s.state === 'supported') assert.equal(s.credentials, 'session-cookies');

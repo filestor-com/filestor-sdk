@@ -43,6 +43,8 @@ export interface OperatorEnvironment {
   readonly apiTokenLength: number | undefined;
   /** `FILESTOR_CAPTURE_DIR`. */
   readonly captureDirectory: string | undefined;
+  /** `FILESTOR_CONTEXT_REVISION` for the current task. */
+  readonly contextRevision?: string;
   /** `FILESTOR_CLIENT_LABEL`. */
   readonly clientLabel: string | undefined;
 }
@@ -62,6 +64,7 @@ export interface OperatorConfig {
   /** The configured capture directory, or undefined when unset or when the
    * platform has no secure sink. Never printed. */
   readonly captureDirectory: string | undefined;
+  readonly contextRevision?: string;
   /** The `Filestor-Client` label: `FILESTOR_CLIENT_LABEL`, else `filestor-cli`.
    * Passed to the client in `apiToken` mode only. */
   readonly clientLabel: string;
@@ -117,7 +120,7 @@ export function canonicalAbsolutePath(value: string): boolean {
 /** The operator variable a refused configuration names (FIX-43): its literal
  * name, never its value. */
 export type ConfigVariable = 'FILESTOR_BASE_URL' | 'FILESTOR_ALLOW_LOCALHOST_HTTP' | 'FILESTOR_FRONTEND_ORIGIN' | 'FILESTOR_API_TOKEN'
-  | 'FILESTOR_CAPTURE_DIR' | 'FILESTOR_CLIENT_LABEL';
+  | 'FILESTOR_CAPTURE_DIR' | 'FILESTOR_CLIENT_LABEL' | 'FILESTOR_CONTEXT_REVISION';
 
 /** A configuration check: the configuration, or the first variable that is
  * `missing` (required and unset) or `invalid` (set to a value the CLI or the
@@ -151,6 +154,10 @@ export function checkOperatorConfig(environment: OperatorEnvironment, captureSup
   const tokenConfigured = tokenLength !== undefined;
   const origin = frontendOrigin.value === undefined ? undefined : normalizedOrigin(frontendOrigin.value, allow === '1');
   if (frontendOrigin.value !== undefined && origin === undefined) return refuse('FILESTOR_FRONTEND_ORIGIN');
+  const revision = environment.contextRevision;
+  if (revision !== undefined && (!tokenConfigured || typeof revision !== 'string' || !/^[0-9a-f]{64}$/.test(revision))) {
+    return refuse('FILESTOR_CONTEXT_REVISION');
+  }
   const label = environment.clientLabel;
   if (label !== undefined && (typeof label !== 'string' || !clientLabelGrammar.test(label))) return refuse('FILESTOR_CLIENT_LABEL');
   return { ok: true, config: {
@@ -161,6 +168,7 @@ export function checkOperatorConfig(environment: OperatorEnvironment, captureSup
     frontendOrigin: origin,
     captureDirectory: captureSupported ? captureDirectory.value : undefined,
     clientLabel: label ?? defaultClientLabel,
+    ...(revision === undefined ? {} : { contextRevision: revision }),
   } };
 }
 

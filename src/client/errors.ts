@@ -349,12 +349,31 @@ export type HttpConflict =
   | { readonly assetId: string }
   | { readonly openQuestionCommentId: string };
 
+/** Private user guidance. Only the response decoder records validated challenges.
+ * A regular error projection, serialization or forged HTTP error has no contents. */
+export interface AgentContext {
+  /** Present on labelled guidance, including an empty invalidation. */
+  readonly precedence?: 'team';
+  readonly revision: string;
+  readonly items: readonly {
+    readonly source?: 'team' | 'personal';
+    readonly type: 'notes' | 'files' | 'issues' | 'boards';
+    readonly priority: number;
+    readonly instruction: string;
+  }[];
+}
+export const agentContexts = new WeakMap<FilestorHttpError, AgentContext>();
+
 /** A declared error status or `default`. `message` is the contract-fixed text
  * for that status when the decoded body matches it, else `HTTP <status>`;
  * free-form server text is never copied. `conflict` is the schema-checked,
  * value-free revision conflict of a Board 409, the asset a Board image
  * refusal names or the open question a stale Mark answered names, else null. */
 export class FilestorHttpError extends FilestorError {
+  static agentContextFor(error: unknown): AgentContext | undefined {
+    return agentContexts.get(error as FilestorHttpError);
+  }
+
   declare readonly code: 'HTTP';
   readonly status: number;
   readonly serverCode: string | null;

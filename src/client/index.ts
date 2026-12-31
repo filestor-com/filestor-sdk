@@ -14,13 +14,16 @@ import {
 } from './errors.js';
 import { createActionClient, createClient } from './transport.js';
 
+/** Get private guidance for a genuine server challenge. Never log the result. */
+export const agentContextFor = FilestorHttpError.agentContextFor;
+
 export {
   createActionClient, createClient, createMemoryCookieJar, FilestorAbortError, FilestorActionError, FilestorConfigError, FilestorError, FilestorHelperError, FilestorHttpError,
   FilestorProtocolError, FilestorTimeoutError, FilestorTransportError, FilestorUnsupportedError, FilestorValidationError,
 };
 export type { CookieJar, MemoryCookieJar, MemoryCookieJarOptions } from './cookies.js';
 export type {
-  ActionErrorCode, AllowedValue, ClientErrorCode, ClientMode, ConfigErrorCode, FilestorErrorCode, HelperErrorCode, HttpConflict, IssueLocation, LocalCode, LocalPathReason, NetworkCode, ProtocolErrorCode, RelatedOperation, TransportErrorCode,
+  ActionErrorCode, AgentContext, AllowedValue, ClientErrorCode, ClientMode, ConfigErrorCode, FilestorErrorCode, HelperErrorCode, HttpConflict, IssueLocation, LocalCode, LocalPathReason, NetworkCode, ProtocolErrorCode, RelatedOperation, TransportErrorCode,
   UnsupportedErrorCode, UnsupportedReason, ValidationIssue,
 } from './errors.js';
 export type {

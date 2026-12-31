@@ -193,7 +193,7 @@ test('the whole-catalog policy matrix equals the independent oracle, with and wi
 test('section 5.3 counts through the environment, with and without a token, and before the release', () => {
   // [policy, without a token, with a token]. L1e.3: the two K/1a platform reads (opt-in, administration) are among the 83, SDK update PR 5 adds organization.setPlan (opt-in; write, billing, administration) Board I2a its fourteen read-sensitive reads I2b nine writes (eight opt-in write and the destructive image delete) and I2c ten management operations; the ae37e8a re-pin removes pause and resume from the 38 (36) and five from the 83 (78); custom states add Set default view to the 36 (37) and the layout read and its two writes to the 78 (81).
   const rows = [[{}, 5, 18], [{ exposure: 'read-safe,opt-in', risks: 'write' }, 9, 37],
-    [{ exposure: mcpTiers.join(','), risks: enableableRisks.join(',') }, 10, 81]];
+    [{ exposure: mcpTiers.join(','), risks: enableableRisks.join(',') }, 10, 82]];
   for (const [values, publicOnly, released] of rows) {
     assert.equal(toolTable(catalog, inputSchemas, configure({ ...values, apiTokenLength: 40 })).length, released);
     // A released token-mapped operation never becomes an unauthenticated call.
@@ -293,7 +293,7 @@ test('write annotations: readOnlyHint false for write, destructiveHint for destr
   }
   // A.5: tools/list with a token and every enableable tier and risk.
   const bytes = Buffer.byteLength(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: toolList(catalog, table, configuration) } }) + '\n');
-  assert.equal(table.length, 81);
+  assert.equal(table.length, 82);
   assert(bytes < 512 * 1024, String(bytes));
   console.log(`tools/list with a token and every enableable tier and risk: ${bytes} bytes, ${table.length} operation tools`);
 });

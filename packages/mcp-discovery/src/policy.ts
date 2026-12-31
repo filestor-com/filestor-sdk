@@ -36,6 +36,15 @@ export interface ToolEntry {
   readonly retrySafe: boolean;
 }
 
+/** Private context is an additional result on already admitted token tools.
+ * The board composite starts with boardIssues.get. */
+export function allowsAgentContext(entry: ToolEntry | FileToolEntry | BoardToolEntry, configuration: OperatorConfiguration): boolean {
+  if (configuration.mode !== 'apiToken' || !configuration.policy.tiers.includes('read-sensitive')) return false;
+  if ('reads' in entry) return true;
+  const responses = member(entry.operation, 'responses');
+  return responses !== null && typeof responses === 'object' && Object.hasOwn(responses, '428');
+}
+
 /** The fixed tool names an operation tool may never take (A.2). */
 export const fixedToolNames: readonly string[] = ['filestor_operations_list', 'filestor_operations_describe', 'filestor_operations_check',
   'filestor_upload_local_file', 'filestor_download_to_local_file', 'filestor_board_work_context'];

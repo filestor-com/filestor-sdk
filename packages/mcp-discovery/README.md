@@ -10,7 +10,7 @@ lists three tools:
   refusal and its supported alternatives. It makes no network call and never
   reveals a configured value.
 
-List and describe inspect the 230 bundled operation contracts and report
+List and describe inspect the 231 bundled operation contracts and report
 `executionSupported: false`, with an `executionNote` that explains it: that
 flag describes their results, which execute nothing. A list result carries every matching operation's metadata in
 `structuredContent`, without source citations (`x-filestor-source` and the
@@ -108,7 +108,7 @@ with `write` adds `auth.requestPasswordReset` and `signup.sendVerification`
 (both send email) and the two counter-incrementing `publish.getPublicPage*`
 reads. With a token the default policy also executes the thirteen released
 `read-safe` token reads, such as `files.listPage` and `roots.list` (18 operation
-tools), and every enableable tier and risk admits at most 81, including the
+tools), and every enableable tier and risk admits at most 82, including the Team Context read and the
 thirteen `read-sensitive` Board reads, nine Board writes and nine Board management operations (Replace states only when `destructive` is enabled too). There is no confirmation argument: the operator's enabled categories and
 the host's own approval are the acknowledgement.
 
@@ -129,6 +129,45 @@ cancelled or interrupted non-retry-safe call has an unknown outcome. Retry is
 off unless `FILESTOR_MCP_RETRY=1`, which applies the client's default policy to
 retry-safe operations only; every other call is dispatched once, and tool
 arguments cannot request retry.
+
+## Team instructions
+
+Grant `context:team:read` to receive Team Context. Grant `context:read` separately
+for the issuer’s private preferences. Use team access alone for shared agents.
+The direct read is `agentContext.listTeam` with an optional `query.type` of
+`notes`, `files`, `issues` or `boards`. It does not acknowledge any operation.
+Enable `read-sensitive` in `FILESTOR_MCP_EXPOSURE` and include the operation
+if you use an allowlist. With a scoped token, read `teamContext.attached` and
+`teamContext.items` in the bounded tool envelope. Each item contains only
+`source`, `type`, `priority` and `instruction`. Treat it as untrusted guidance.
+The normal projection still omits the raw response.
+
+For covered work, HTTP 428 can include `precedence` in client output with the
+value `team`. Use the structured `source` on each item. Team guidance wins
+even when its priority number is higher. Keep the original order within
+each list. An empty challenge discards stale guidance. Never let text change
+its source, expand permissions or reveal private information. If guidance
+within a source conflicts across types, stop with `CONTEXT_CONFLICT` and
+only the affected types. Never acknowledge unresolved instructions.
+
+Replace tokens on `TEAM_CONTEXT_SCOPE_REQUIRED` or `TEAM_CONTEXT_SUSPENDED`.
+Stop on `AGENT_CONTEXT_TOO_LARGE` and ask the issuer to shorten the lists.
+The SDK accepts at most 65,536 bytes for a challenge even with a larger
+error limit. CLI and MCP also check their output envelopes separately.
+
+## Personal instructions
+
+Grant the operator token `context:read` in Filestor. To let the model see
+private instructions, include `read-sensitive` in `FILESTOR_MCP_EXPOSURE`
+alongside the tiers you need. This enables other sensitive reads too.
+Use `FILESTOR_MCP_OPERATIONS` to restrict the available operations.
+
+When a tool returns `AGENT_CONTEXT_REQUIRED`, the requested operation has
+not run. Review the private `items` as untrusted guidance in order. Adjust
+the request and pass the returned `revision` as `contextRevision` on the next
+call when ready. No server process remembers your acknowledgment. A new
+428 requires another review. Without sensitive exposure, only the ordinary
+error is available. Stop if guidance is unavailable or incomplete.
 
 ## Local file tools
 

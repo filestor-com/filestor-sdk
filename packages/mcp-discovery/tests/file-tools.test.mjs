@@ -198,7 +198,7 @@ test('tools/list with every enableable tool and both file tools stays below half
   const configuration = withPolicy(configure({ apiTokenLength: 40, roots: '/srv/a' }), { tiers: mcpTiers, risks: enableableRisks });
   const table = toolTable(catalog, inputSchemas, configuration);
   const fileTable = fileToolTable(catalog, configuration);
-  assert.deepEqual([table.length, fileTable.length], [81, 2]); // SDK update PR 5: organization.setPlan's token branch; Board I2a: fourteen read-sensitive reads; I2b: nine writes; I2c: ten management operations; the ae37e8a re-pin: five fewer; custom states: three more
+  assert.deepEqual([table.length, fileTable.length], [82, 2]); // SDK update PR 5: organization.setPlan's token branch; Board I2a: fourteen read-sensitive reads; I2b: nine writes; I2c: ten management operations; the ae37e8a re-pin: five fewer; custom states: three more
   const bytes = Buffer.byteLength(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: toolList(catalog, table, configuration, fileTable) } }) + '\n');
   assert(bytes < 512 * 1024, String(bytes));
 });

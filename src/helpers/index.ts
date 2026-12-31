@@ -10,7 +10,7 @@
  * environment or network access of their own; filesystem helpers belong to
  * `@filestor/sdk/node`.
  */
-import { FilestorHelperError } from '../client/index.js';
+import { FilestorHelperError, FilestorHttpError } from '../client/index.js';
 import { boardWorkContext, boardWorkContextLimits } from './board.js';
 import { uploadBoardImage } from './image.js';
 import { bulkDelete, summarizeBulkDelete } from './bulk.js';
@@ -18,6 +18,9 @@ import { downloadFile, readBounded } from './download.js';
 import { directoryEntries, directoryPages } from './iterate.js';
 import { outcomeView, projectResult } from './projection.js';
 import { uploadBlob } from './upload.js';
+
+/** Get private guidance for a genuine server challenge. Never log the result. */
+export const agentContextFor = FilestorHttpError.agentContextFor;
 
 export {
   boardWorkContext, boardWorkContextLimits, bulkDelete, directoryEntries, directoryPages, downloadFile, FilestorHelperError, outcomeView, projectResult, readBounded, summarizeBulkDelete, uploadBlob,

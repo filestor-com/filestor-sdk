@@ -29,7 +29,7 @@ export async function protocolSmoke(entry = binary) {
   assert.equal(check.isError,undefined);assert.deepEqual(check.structuredContent.refusal,{code:'EXECUTION_NOT_CONFIGURED'});assert.equal(check.structuredContent.tool,null);
   for(let i=0;i<2;i++){
    const list=await client.callTool({name:'filestor_operations_list',arguments:{}});
-   assert.equal(list.structuredContent.executionSupported,false);assert.equal(list.structuredContent.executionNote,discoveryNote);assert.equal(list.structuredContent.operations.length, 230);
+   assert.equal(list.structuredContent.executionSupported,false);assert.equal(list.structuredContent.executionNote,discoveryNote);assert.equal(list.structuredContent.operations.length, 231);
    const description=await client.callTool({name:'filestor_operations_describe',arguments:{operationId:'auth.signInEmail'}});
    assert.equal(description.structuredContent.operationId,'auth.signInEmail');assert.equal(description.structuredContent.executionSupported,false);
   }

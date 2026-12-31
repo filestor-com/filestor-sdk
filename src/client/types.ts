@@ -165,6 +165,8 @@ export type ClientConfig = NoneClientConfig | SessionClientConfig | ApiTokenClie
 /** Per-call options (section 2.2). `retry`, `false` included, overrides the
  * client-level policy for this call. */
 export interface CallOptions {
+  /** Acknowledges guidance reviewed for this work. Only sent on mapped bearer requests. */
+  readonly contextRevision?: string;
   readonly signal?: AbortSignal;
   /** Integer 1 to 86,400,000; the per-attempt deadline for this call. */
   readonly timeoutMs?: number;

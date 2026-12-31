@@ -99,7 +99,7 @@ test('tools/list is exactly the frozen table; hidden and unknown tools are UNKNO
       }
       // Discovery results are unchanged by execution.
       const list = await client.callTool({ name: 'filestor_operations_list', arguments: {} });
-      assert.equal(list.structuredContent.executionSupported, false); assert.equal(list.structuredContent.operations.length, 230);
+      assert.equal(list.structuredContent.executionSupported, false); assert.equal(list.structuredContent.operations.length, 231);
       // The check tool agrees with the table for every operation.
       for (const id of Object.keys(catalog)) {
         const report = (await client.callTool({ name: 'filestor_operations_check', arguments: { operationId: id } })).structuredContent;

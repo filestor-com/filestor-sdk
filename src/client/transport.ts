@@ -215,6 +215,8 @@ async function attempt(settings: ClientSettings, operationId: string, operation:
     // deadline and the caller signal, before dispatch. Its token lives only in
     // this attempt's headers.
     const provider = settings.token;
+    const contextEligible = action === undefined && bearerRequired(settings, operation)
+      && field(field(operation, 'responses'), '428') !== undefined;
     if (provider !== undefined && (action !== undefined || bearerRequired(settings, operation))) {
       // The Filestor-Client label goes exactly where the bearer token goes
       // (board-agent-workflow.md section 2). A getter is resolved first, so
@@ -223,6 +225,7 @@ async function attempt(settings: ClientSettings, operationId: string, operation:
       const token = await providerToken(provider, settings.origin, signal, operationId);
       if (token === undefined || signal.aborted) throw failure(null);
       headers.set('Authorization', `Bearer ${token}`);
+      if (contextEligible && options.contextRevision !== undefined) headers.set('Filestor-Context-Revision', options.contextRevision);
       if (label !== undefined) headers.set('Filestor-Client', label);
     }
     let init: RequestInit;
@@ -254,7 +257,7 @@ async function attempt(settings: ClientSettings, operationId: string, operation:
     // the next attempt of a retry.
     if (jar !== undefined) applyJarCookies(jar, href, wire, operationId, retrySafe);
     return await decodeResponse({
-      operationId, operation, retrySafe, maxJsonBytes: settings.maxJsonBytes, maxErrorBodyBytes: settings.maxErrorBodyBytes,
+      operationId, operation, retrySafe, contextEligible, maxJsonBytes: settings.maxJsonBytes, maxErrorBodyBytes: settings.maxErrorBodyBytes,
       failure: () => failure(null), now: sources.now, ...(action === undefined ? {} : { action }),
     }, wire);
   } finally {

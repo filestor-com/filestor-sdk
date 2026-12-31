@@ -77,6 +77,7 @@ async function execute(args, command) {
         apiTokenLength: process.env.FILESTOR_API_TOKEN?.length,
         captureDirectory: process.env.FILESTOR_CAPTURE_DIR,
         clientLabel: process.env.FILESTOR_CLIENT_LABEL,
+        contextRevision: process.env.FILESTOR_CONTEXT_REVISION,
       },
       // The only client wiring (sections 3.2-3.4): `none` or `apiToken`,
       // never a session, cookie jar or custom fetch. The token provider is

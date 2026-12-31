@@ -9,7 +9,7 @@ const { FilestorConfigError, FilestorError, FilestorUnsupportedError, FilestorVa
 const modes = ['none', 'session', 'apiToken'];
 const secret = 'synthetic-SECRET-do-not-reflect';
 
-test('the real catalog admits exactly 25 none, 209 session and 138 apiToken operations and refuses the rest with their reviewed reason', () => {
+test('the real catalog admits exactly 25 none, 210 session and 139 apiToken operations and refuses the rest with their reviewed reason', () => {
   const counts = Object.fromEntries(modes.map((mode) => [mode, {}]));
   const supported = Object.fromEntries(modes.map((mode) => [mode, []]));
   // The credentials each mode attaches: none for none clients, the session
@@ -37,16 +37,16 @@ test('the real catalog admits exactly 25 none, 209 session and 138 apiToken oper
     counts[mode][error.reason] = (counts[mode][error.reason] ?? 0) + 1;
   }
   assert.deepEqual(supported.none.filter((id) => !supported.apiToken.includes(id)), []);
-  assert.equal(supported.apiToken.filter((id) => catalog[id]['x-filestor-execution'].modes.apiToken.credentials === 'api-token').length, 113);
+  assert.equal(supported.apiToken.filter((id) => catalog[id]['x-filestor-execution'].modes.apiToken.credentials === 'api-token').length, 114);
   assert.deepEqual(Object.keys(catalog).filter((id) => !supported.session.includes(id)).sort(), ['account.organizationSlugs.check', 'account.organizations.create', 'account.organizations.leave', 'account.organizations.list', 'account.sessions.list', 'account.sessions.revoke', 'account.sessions.revokeAll', 'agents.enroll', 'apiToken.actionProof.cancel', 'apiToken.actionProof.get',
     'apiToken.owned.list', 'apiToken.owned.rename', 'apiToken.owned.revoke', 'apiToken.self.get', 'apiToken.self.revoke', 'invitation.startGoogle', 'organization.bound.delete', 'organization.bound.update',
     'organization.invitations.cancel', 'organization.invitations.create', 'signup.startGoogle']);
-  // L1d (action-proof-token-mappings.md section 11): 188 operations per mode; SDK update 3.4: 187; SDK update PR 4: 190; PR 5: 192; PR 6: 196; PR 7: 197; Board I2a: 212; I2b: 222; I2c: 232; the ae37e8a re-pin: 227; custom states: 230.
+  // L1d (action-proof-token-mappings.md section 11): 188 operations per mode; SDK update 3.4: 187; SDK update PR 4: 190; PR 5: 192; PR 6: 196; PR 7: 197; Board I2a: 212; I2b: 222; I2c: 232; the ae37e8a re-pin: 227; custom states: 230. Team Context adds one read.
   assert.deepEqual(counts, {
-    none: { supported: 25, 'principal-not-accepted': 189, 'session-transport-required': 13, 'browser-only': 2, infrastructure: 1 },
-    session: { supported: 209, 'principal-not-accepted': 18, 'browser-only': 2, infrastructure: 1 },
-    // Section 15: the 72 formerly release-gated token mappings are supported with api-token credentials (75 with SDK update PR 4, 78 with PR 5, 80 with PR 6, 95 with Board I2a, 105 with I2b, 115 with I2c, 110 after the ae37e8a re-pin, 113 with the custom-states layout operations).
-    apiToken: { supported: 138, 'principal-not-accepted': 56, 'session-transport-required': 13,
+    none: { supported: 25, 'principal-not-accepted': 190, 'session-transport-required': 13, 'browser-only': 2, infrastructure: 1 },
+    session: { supported: 210, 'principal-not-accepted': 18, 'browser-only': 2, infrastructure: 1 },
+    // Section 15: the 72 formerly release-gated token mappings are supported with api-token credentials (75 with SDK update PR 4, 78 with PR 5, 80 with PR 6, 95 with Board I2a, 105 with I2b, 115 with I2c, 110 after the ae37e8a re-pin, 114 with the custom-states layout operations).
+    apiToken: { supported: 139, 'principal-not-accepted': 56, 'session-transport-required': 13,
       'api-token-proof-blocked': 20, 'browser-only': 2, infrastructure: 1 },
   });
 });

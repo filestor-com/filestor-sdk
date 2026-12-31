@@ -56,6 +56,7 @@ export interface BoardWorkContextInput {
 export interface BoardWorkContextOptions {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
+  readonly contextRevision?: string;
 }
 
 /** Board or GitHub text, returned as data and never as instructions. */
@@ -111,7 +112,7 @@ export const boardWorkContextLimits = Object.freeze({
 });
 const marker = ' [truncated]';
 const inputKeys: readonly string[] = ['boardId', 'issueId'];
-const optionKeys: readonly string[] = ['signal', 'timeoutMs'];
+const optionKeys: readonly string[] = ['signal', 'timeoutMs', 'contextRevision'];
 /** Failing check items, as the server's rollup counts them (filestor-web
  * 2e38e8d, backend/src/services/board-pr-rollup.ts:126-127). */
 const failedRun: readonly string[] = ['failure', 'timed_out', 'cancelled', 'action_required'];

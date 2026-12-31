@@ -71,7 +71,7 @@ const platformValues = new Set(['delimiter', 'sep']);
 // bulk-delete summary (decision D15) and the Board work context
 // (board-agent-workflow.md section 3). Every other import of that entry is
 // type-only.
-const helperImports = { 'src/execute.ts': ['boardWorkContext', 'outcomeView', 'projectResult', 'summarizeBulkDelete'] };
+const helperImports = { 'src/execute.ts': ['agentContextFor', 'boardWorkContext', 'outcomeView', 'projectResult', 'summarizeBulkDelete'] };
 // Default-deny ambient values: exactly the builtins each module uses, each in
 // its one use shape ('new', 'call', 'value' or direct calls of listed members).
 const ambient = {

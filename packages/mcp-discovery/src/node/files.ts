@@ -167,7 +167,7 @@ export function fileToolsWith(primitives: FilePrimitives, platform: PathPlatform
     const input: UploadFileInput = { sourcePath: source.path, targetDir: request.targetDir, maxBytes: transferLimits.maxBytes,
       ...(request.filename === undefined ? {} : { filename: request.filename }) };
     // Never `overwrite`: the helper sends `exclusive: true`, so a collision is the server's 409.
-    const result = await primitives.uploadFile(client as never, input, { signal: options.signal, retry: false, timeoutMs: deadlineMs });
+    const result = await primitives.uploadFile(client as never, input, { ...options, retry: false, timeoutMs: deadlineMs });
     return { kind: 'done', result };
   };
   const download = async (request: DownloadRequest, options: CallOptionsShape): Promise<FileOutcome> => {
@@ -178,7 +178,7 @@ export function fileToolsWith(primitives: FilePrimitives, platform: PathPlatform
     try {
       // Never `overwrite`: the helper commits with its atomic no-replace link.
       const result = await primitives.downloadToFile(client as never, { path: request.path }, destination.path,
-        { signal, retry: options.retry, maxBytes: transferLimits.maxBytes });
+        { ...options, signal, maxBytes: transferLimits.maxBytes });
       return { kind: 'done', result };
     } catch (error) {
       // The deadline, not the request, aborted the transfer: the helper has discarded the reservation.

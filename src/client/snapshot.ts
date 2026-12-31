@@ -59,7 +59,7 @@ export function blobStream(blob: Blob): ReadableStream<Uint8Array> {
 
 export const maxDepth = 100;
 const inputKeys: readonly string[] = ['path', 'query', 'headers', 'body', 'mediaType'];
-const optionKeys: readonly string[] = ['signal', 'timeoutMs', 'retry'];
+const optionKeys: readonly string[] = ['signal', 'timeoutMs', 'retry', 'contextRevision'];
 const retryKeys: readonly string[] = ['maxAttempts', 'baseDelayMs', 'maxDelayMs', 'maxRetryAfterMs'];
 // Per-call deadline maximum: 24 hours, so a large upload whose body transfer
 // the deadline spans can finish (transfer-helpers.md decision D9 (b)). The
@@ -97,6 +97,7 @@ export interface RetrySettings {
 export const retryDefaults: RetrySettings = Object.freeze({ maxAttempts: 3, baseDelayMs: 200, maxDelayMs: 5_000, maxRetryAfterMs: 30_000 });
 
 export interface OptionsSnapshot {
+  readonly contextRevision?: string;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly retry?: RetrySettings | false;
@@ -339,7 +340,7 @@ export function snapshotOptions(operationId: string | null, options: unknown): O
   const state: GuardState = { operationId, location: 'options', names: new Set([...optionKeys, ...retryKeys]), tokens: [], ancestors: new Set() };
   try {
     if (options === undefined) return {};
-    const snapshot: { signal?: AbortSignal; timeoutMs?: number; retry?: RetrySettings | false } = {};
+    const snapshot: { contextRevision?: string; signal?: AbortSignal; timeoutMs?: number; retry?: RetrySettings | false } = {};
     for (const [key, value] of recordEntries(state, options)) {
       state.tokens.push(key);
       if (!optionKeys.includes(key)) fail(state, 'additionalProperties');
@@ -352,6 +353,9 @@ export function snapshotOptions(operationId: string | null, options: unknown): O
           return fail(state, 'type');
         }
         snapshot.signal = signal as AbortSignal;
+      } else if (key === 'contextRevision') {
+        if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) fail(state, 'type');
+        snapshot.contextRevision = value;
       } else if (key === 'timeoutMs') {
         if (!integerIn(value, 1, maxTimeoutMs)) fail(state, 'range');
         snapshot.timeoutMs = value;

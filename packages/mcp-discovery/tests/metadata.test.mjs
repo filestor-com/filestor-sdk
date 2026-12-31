@@ -11,8 +11,8 @@ const list='filestor_operations_list',describe='filestor_operations_describe';
 // Independent oracle for the list's citation-free projection (mcp-discovery.md "Citation-free list", filestor-sdk issue #94).
 const uncited=value=>Array.isArray(value)?value.map(uncited):value!==null&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([key])=>key!=='source').map(([key,item])=>[key,uncited(item)])):value;
 const citationKeys=value=>Array.isArray(value)?value.flatMap(citationKeys):value!==null&&typeof value==='object'?Object.entries(value).flatMap(([key,item])=>[...(key==='source'||key==='x-filestor-source'?[key]:[]),...citationKeys(item)]):[];
-test('all 230 operations preserve the independently exercised CLI projection and complete closure',()=>{
- assert.equal(Object.keys(catalog).length, 230);
+test('all 231 operations preserve the independently exercised CLI projection and complete closure',()=>{
+ assert.equal(Object.keys(catalog).length, 231);
  for(const id of Object.keys(catalog)){
   const result=callMetadata(describe,{operationId:id},catalog,components,inputSchemas);
   assert.equal(result.isError,undefined,id);
@@ -46,7 +46,7 @@ test('arguments and unknown tools cannot execute or reflect credentials',()=>{
 });
 test('unfiltered list keeps every operation without source citations, with response headroom',()=>{
  const result=callMetadata(list,{},catalog,components),bytes=Buffer.byteLength(JSON.stringify(result));
- assert.equal(result.structuredContent.operations.length, 230);
+ assert.equal(result.structuredContent.operations.length, 231);
  assert.deepEqual(result.structuredContent,JSON.parse(discover(['operations','list'],catalog,components).stdout));
  assert.deepEqual(citationKeys(result.structuredContent),[]);
  // mcp-discovery.md "List response headroom": below 75%. The guard was 90% from SDK update PR 4 until the list
@@ -67,7 +67,7 @@ test('a citation member that is not a citation array fails closed without reflec
 });
 test('arguments are read once from own properties only',()=>{
  const inherited=callMetadata(list,Object.create({domain:'nope'}),catalog,components);
- assert.equal(inherited.isError,undefined);assert.equal(inherited.structuredContent.matchingOperations,230);
+ assert.equal(inherited.isError,undefined);assert.equal(inherited.structuredContent.matchingOperations,231);
  const filtered=callMetadata(list,Object.assign(Object.create({domain:'nope'}),{domain:'files'}),catalog,components);
  assert(filtered.structuredContent.operations.length>0);assert(filtered.structuredContent.operations.every(x=>x.operationId.startsWith('files.')));
  let reads=0;const counted={get domain(){reads++;return reads===1?'files':'nope';}};

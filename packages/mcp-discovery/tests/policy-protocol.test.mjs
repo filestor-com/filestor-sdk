@@ -79,9 +79,9 @@ test('the public opt-in and read-sensitive operations run end to end once each, 
         ...(token === undefined ? {} : { FILESTOR_API_TOKEN: token }) };
       await session(env(values), preload, async (client) => {
         const { tools } = await client.listTools();
-        // Ten public operations without a token; with one, also the sixteen released token-mapped ones, the thirteen read-sensitive Board reads, the eight Board writes and seven Board management operations (54).
-        const admitted = [...publicReads, ...optInCalls.map(([id]) => id), ...(token === undefined ? [] : [...releasedWithWrite, ...boardReads, ...boardWrites, ...boardManage])].sort();
-        assert.equal(admitted.length, token === undefined ? 10 : 54);
+        // Ten public operations without a token; with one, also the sixteen released token-mapped ones, the thirteen read-sensitive Board reads, the eight Board writes and seven Board management operations and Team Context (55).
+        const admitted = [...publicReads, ...optInCalls.map(([id]) => id), ...(token === undefined ? [] : [...releasedWithWrite, 'agentContext.listTeam', ...boardReads, ...boardWrites, ...boardManage])].sort();
+        assert.equal(admitted.length, token === undefined ? 10 : 55);
         // With a token every Board read is admitted, so the Board work-context tool is listed after the fixed tools (board-agent-workflow.md section 3).
         assert.deepEqual(tools.map((tool) => tool.name), [...fixed, ...(token === undefined ? [] : ['filestor_board_work_context']), ...admitted.map(toolNameOf)]);
         for (const [id] of optInCalls) {
@@ -140,7 +140,7 @@ test('policy enforcement: hidden tiers, risks and allowlisted-out operations are
       assert.deepEqual((await check(client, 'auth.signInEmail')).refusal, { code: 'EXPOSURE_RESTRICTED' });
       // Discovery still describes every operation.
       const list = await client.callTool({ name: 'filestor_operations_list', arguments: {} });
-      assert.equal(list.structuredContent.operations.length, 230);
+      assert.equal(list.structuredContent.operations.length, 231);
       for (const id of Object.keys(catalog)) {
         const report = await check(client, id);
         assert.equal(report.allowlisted, id === 'system.health' || catalog[id]['x-filestor-domain'] === 'auth', id);

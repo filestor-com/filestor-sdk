@@ -24,7 +24,7 @@
  */
 import type { OperatorConfiguration } from './config.js';
 import { toolDefinitions } from './metadata.js';
-import { exposureOf, member, risksOf } from './policy.js';
+import { allowsAgentContext, exposureOf, member, risksOf } from './policy.js';
 import type { BoardToolEntry, FileToolEntry, ToolEntry } from './policy.js';
 
 type Dictionary = Readonly<Record<string, unknown>>;
@@ -177,6 +177,15 @@ export function toolList(catalog: Dictionary, table: readonly ToolEntry[], confi
     const revised = configuration.mode === null ? undefined : executionDescriptions.get(definition.name);
     return revised === undefined ? definition : { ...definition, description: revised };
   });
-  return Object.freeze([...discovery, checkToolDefinition(catalog), ...fileTable.map(fileToolDefinition), ...boardTable.map(boardToolDefinition),
-    ...table.map(operationToolDefinition)]);
+  const define = (entry: ToolEntry | BoardToolEntry | FileToolEntry) => {
+    const tool = 'reads' in entry ? boardToolDefinition(entry)
+      : 'transfer' in entry ? fileToolDefinition(entry) : operationToolDefinition(entry);
+    if (!allowsAgentContext(entry, configuration)) return tool;
+    return { ...tool, inputSchema: { ...tool.inputSchema, properties: {
+      ...tool.inputSchema.properties as Dictionary,
+      contextRevision: { type: 'string', pattern: '^[a-f0-9]{64}$',
+        description: 'After reviewing private instructions returned by AGENT_CONTEXT_REQUIRED, supply their revision for this work.' },
+    } } };
+  };
+  return Object.freeze([...discovery, checkToolDefinition(catalog), ...fileTable.map(define), ...boardTable.map(define), ...table.map(define)]);
 }

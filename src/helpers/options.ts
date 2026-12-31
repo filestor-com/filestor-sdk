@@ -113,7 +113,7 @@ export function denseArray(value: unknown, operationId: OperationId | null): rea
 }
 
 /** The keys of the `CallOptions` subset every helper accepts. */
-export const callOptionKeys: readonly string[] = ['signal', 'timeoutMs', 'retry'];
+export const callOptionKeys: readonly string[] = ['signal', 'timeoutMs', 'retry', 'contextRevision'];
 
 /** The `CallOptions` subset of a snapshotted options record. A retry policy
  * record is copied shallowly, so no caller hook runs when a later page call

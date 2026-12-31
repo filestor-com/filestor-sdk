@@ -7,8 +7,8 @@
  * URL, `Location`, header value or body.
  */
 import { schemaComponents } from '../contract.js';
-import { FilestorHttpError, FilestorProtocolError, pointerTokens } from './errors.js';
-import type { FilestorError, HttpConflict, ProtocolErrorCode, ValidationIssue } from './errors.js';
+import { agentContexts, FilestorHttpError, FilestorProtocolError, pointerTokens } from './errors.js';
+import type { AgentContext, FilestorError, HttpConflict, ProtocolErrorCode, ValidationIssue } from './errors.js';
 import { retryAfterMs } from './retry.js';
 import type { ActionState, Outcome } from './types.js';
 import { responseHeaderIssues, responseHeaderNames, responseIssues } from './validate.js';
@@ -33,6 +33,7 @@ export interface ActionResponseContext {
 }
 
 export interface ResponseContext {
+  readonly contextEligible?: boolean;
   readonly action?: ActionResponseContext;
   readonly operationId: string;
   readonly operation: object;
@@ -479,6 +480,31 @@ function conflictOf(status: number, serverCode: string | null, schema: unknown, 
   return entries.length === 0 ? null : Object.freeze({ fields: Object.freeze(Object.fromEntries(entries)) });
 }
 
+function guidance(ctx: ResponseContext, parsed: unknown): AgentContext | undefined {
+  if (!ctx.contextEligible || responseIssues(ctx.operationId, '428', parsed).length !== 0) return;
+  const { items, revision } = parsed as AgentContext;
+  const types = ctx.operationId === 'notes.graph' ? ['notes'] : ctx.operationId.startsWith('board') ? ['boards'] : ['notes', 'files'];
+  // The validator admits empty items only on the labelled invalidation branch.
+  const labelled = items.length === 0 || items[0]?.source !== undefined;
+  let personal = false;
+  let previous = -1, priority = 0;
+  for (const item of items) {
+    if (item.source === 'personal' && !personal) {
+      personal = true;
+      previous = -1;
+      priority = 0;
+    }
+    if (personal && item.source === 'team') return;
+    const index = types.indexOf(item.type);
+    if (index < 0 || index < previous || (index === previous && item.priority < priority)
+      || !item.instruction.trim() || item.instruction.length > 500 || item.instruction.includes('\0')) return;
+    previous = index;
+    priority = item.priority;
+    Object.freeze(item);
+  }
+  return Object.freeze({ ...(labelled ? { precedence: 'team' as const } : {}), revision, items: Object.freeze(items) });
+}
+
 /** An HTTP error: `serverCode`, the contract-fixed message and a Board
  * conflict are read only from a bounded JSON body at a status whose
  * kind admits JSON. */
@@ -487,7 +513,7 @@ async function httpError(ctx: ResponseContext, wire: WireResponse, body: BodyHan
   const retryAfter = retryAfterMs(wire.headers.get('retry-after'), ctx.now);
   let parsed: unknown;
   if (kindsOf(definition).includes('json') && essence(wire.headers.get('content-type')) === jsonMedia && ctx.maxErrorBodyBytes > 0) {
-    const read = await readBounded(ctx, wire, body, ctx.maxErrorBodyBytes);
+    const read = await readBounded(ctx, wire, body, status === 428 && ctx.maxErrorBodyBytes > 65_536 ? 65_536 : ctx.maxErrorBodyBytes);
     // A network failure while reading an error body leaves it opaque; a
     // timeout or caller abort is still reported as such.
     if (read.state === 'failed' && read.error.code !== 'NETWORK') return read.error;
@@ -522,7 +548,14 @@ async function httpError(ctx: ResponseContext, wire: WireResponse, body: BodyHan
     }
     conflict = conflictOf(status, serverCode, schema, parsed);
   }
-  return new FilestorHttpError(ctx.operationId, httpOutcomeUnknown(ctx, status, serverCode), status, serverCode, message, retryAfter, conflict);
+  const instructions = status === 428 ? guidance(ctx, parsed) : undefined;
+  if (instructions) selectedHeaders(ctx, '428', status, wire.headers);
+  const unavailable = ctx.contextEligible && status === 503 &&
+    (serverCode === 'AGENT_CONTEXT_UNAVAILABLE' || serverCode === 'AGENT_CONTEXT_TOO_LARGE');
+  const error = new FilestorHttpError(ctx.operationId, !instructions && !unavailable && httpOutcomeUnknown(ctx, status, serverCode),
+    status, serverCode, message, retryAfter, conflict);
+  if (instructions) agentContexts.set(error, instructions);
+  return error;
 }
 
 /**

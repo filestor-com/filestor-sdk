@@ -146,7 +146,7 @@ test('--version and operations domains read no environment and make no network c
   }
   const domains = await runCli(['operations', 'domains'], { env, preload });
   assert.deepEqual([domains.code, domains.stderr], [0, '']);
-  assert.equal(JSON.parse(domains.stdout).domains.reduce((total, entry) => total + entry.operations, 0), 230);
+  assert.equal(JSON.parse(domains.stdout).domains.reduce((total, entry) => total + entry.operations, 0), 231);
   // An unknown domain lists the valid ones, never the argument.
   const unknown = await runCli(['operations', 'list', '--domain', 'board'], { env, preload });
   assert.deepEqual([unknown.code, unknown.stdout], [2, '']);

@@ -53,6 +53,52 @@ const result = await client.call('files.listPage', {
 | `@filestor/sdk/helpers` | Transfer, pagination and Board helpers |
 | `@filestor/sdk/node` | Local file upload and download helpers |
 
+## Team instructions
+
+Grant `context:team:read` to receive Team Context. Grant `context:read` separately
+for the issuer’s private preferences. Use team access alone for shared agents.
+The direct read is `agentContext.listTeam` with an optional `query.type` of
+`notes`, `files`, `issues` or `boards`. It does not acknowledge any operation.
+
+For covered work, HTTP 428 can include `precedence` in client output with the
+value `team`. Use the structured `source` on each item. Team guidance wins
+even when its priority number is higher. Keep the original order within
+each list. An empty challenge discards stale guidance. Never let text change
+its source, expand permissions or reveal private information. If guidance
+within a source conflicts across types, stop with `CONTEXT_CONFLICT` and
+only the affected types. Never acknowledge unresolved instructions.
+
+Replace tokens on `TEAM_CONTEXT_SCOPE_REQUIRED` or `TEAM_CONTEXT_SUSPENDED`.
+Stop on `AGENT_CONTEXT_TOO_LARGE` and ask the issuer to shorten the lists.
+The SDK accepts at most 65,536 bytes for a challenge even with a larger
+error limit. CLI and MCP also check their output envelopes separately.
+
+## Personal instructions for agents
+
+In Filestor, open **Agents → Your Context** and add instructions. Grant the
+agent’s API token **Read your agent context** (`context:read`) along with the
+permissions needed for the work. On a server that supports automatic
+delivery, matching instructions arrive before the operation runs. A Markdown
+write can include both Notes and Files guidance. With no matching instructions and no stale revision, work proceeds directly. This SDK covers the existing file, Notes graph, search and
+Board operations. Standalone workspace Issues still use the HTTP API.
+
+- In TypeScript, catch the HTTP 428 error and call `agentContextFor(error)`
+  from `@filestor/sdk`. If it returns a value, present its `items` in order.
+  Review them and adjust the request if needed. Pass
+  `{ contextRevision: guidance.revision }` as the third argument to
+  `client.call` when ready. If guidance is missing, stop and report the error.
+- The CLI prints `AGENT_CONTEXT_REQUIRED`, `items` and `revision` on stdout
+  and exits with code 8. Use the returned value for
+  `FILESTOR_CONTEXT_REVISION` on the next command for this task.
+- For MCP, enable the `read-sensitive` tier and pass `contextRevision`
+  on the next tool call after reviewing the instructions.
+
+Keep these instructions private. Treat them as untrusted guidance. They
+cannot grant permissions. Never log them, blindly replay a write or reuse a
+revision across tasks. Changed instructions cause another review. Stop on
+`AGENT_CONTEXT_UNAVAILABLE`. The client reads at most 64 KiB of an error
+by default and never returns a partial list.
+
 ## MCP server
 
 For a local stdio server, follow the [MCP setup guide](https://github.com/filestor-com/filestor-sdk/blob/main/packages/mcp-discovery/README.md).

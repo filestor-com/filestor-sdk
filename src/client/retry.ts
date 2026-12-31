@@ -154,7 +154,7 @@ export const systemRetrySources: RetrySources = Object.freeze({ random: systemRa
 export function retryable(error: unknown, unanswered: boolean): boolean {
   if (error instanceof FilestorTimeoutError) return true;
   if (error instanceof FilestorTransportError) return unanswered && error.code === 'NETWORK';
-  return error instanceof FilestorHttpError && retryStatuses.includes(error.status);
+  return error instanceof FilestorHttpError && error.serverCode !== 'AGENT_CONTEXT_UNAVAILABLE' && error.serverCode !== 'AGENT_CONTEXT_TOO_LARGE' && retryStatuses.includes(error.status);
 }
 
 /** A full-jitter delay: a uniform integer from 0 to

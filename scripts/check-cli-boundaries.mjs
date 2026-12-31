@@ -59,7 +59,7 @@ const pureSiblings = ['./args.js', './config.js', './admission.js', './project.j
 // the directory iterator and projection for `list`, and the Board work context
 // for `board context` (board-agent-workflow.md section 3). Every other pure module
 // imports helper types only.
-const pureHelperImports = new Map([['project', ['summarizeBulkDelete']], ['run', ['outcomeView', 'projectResult']],
+const pureHelperImports = new Map([['project', ['summarizeBulkDelete']], ['run', ['agentContextFor', 'outcomeView', 'projectResult']],
   ['transfer', ['directoryPages', 'projectResult']], ['board', ['boardWorkContext']]]);
 // The root's static imports, each with its exact binding: the process
 // default and `resolve` from node:path (the working-directory resolver).
@@ -82,7 +82,7 @@ const infraImports = new Map([
 // FILESTOR_CLIENT_LABEL is the Filestor-Client label (board-agent-workflow.md
 // section 2), passed to the client in apiToken mode only.
 const envNames = new Set(['FILESTOR_BASE_URL', 'FILESTOR_ALLOW_LOCALHOST_HTTP', 'FILESTOR_FRONTEND_ORIGIN', 'FILESTOR_API_TOKEN',
-  'FILESTOR_CAPTURE_DIR', 'FILESTOR_CLIENT_LABEL', 'HOME', 'USERPROFILE']);
+  'FILESTOR_CAPTURE_DIR', 'FILESTOR_CLIENT_LABEL', 'FILESTOR_CONTEXT_REVISION', 'HOME', 'USERPROFILE']);
 const signals = new Set(['SIGINT', 'SIGTERM']);
 const clientConfigKeys = new Set(['baseUrl', 'allowLocalhostHttp', 'frontendOrigin', 'clientLabel', 'auth']);
 

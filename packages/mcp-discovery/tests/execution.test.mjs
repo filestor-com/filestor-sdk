@@ -151,7 +151,7 @@ test('section 5.3 counts, the released token switch-on and the permanent exclusi
   // write and one opt-in write and destructive management operation; custom states add the read-sensitive layout read,
   // the opt-in write default view and the opt-in write and destructive states replacement.
   const apiToken = Object.values(catalog).map((operation) => operation['x-filestor-execution'].modes.apiToken);
-  assert.equal(apiToken.filter((entry) => entry.state === 'supported' && entry.credentials === 'api-token').length, 113);
+  assert.equal(apiToken.filter((entry) => entry.state === 'supported' && entry.credentials === 'api-token').length, 114);
   assert.equal(apiToken.filter((entry) => entry.reason === 'api-token-proof-blocked').length, 20); // SDK update 3.4 removes agents.updatePolicy; PR 6 adds three
   assert(!Object.values(catalog).some(tokenReleaseGated));
   const gated = gatedCatalog();
@@ -161,7 +161,7 @@ test('section 5.3 counts, the released token switch-on and the permanent exclusi
   // Board I2a adds its fourteen read-sensitive reads (none is a default or opt-in tool); I2b its eight opt-in write
   // mutations to the 33 and those and the destructive image delete to the 73; I2c five opt-in write operations to the 38
   // and all ten to the 83; the ae37e8a re-pin removes pause and resume from the 38 (36) and five from the 83 (78); custom states add Set default view to the 36 (37) and the layout read and its two writes to the 78 (81).
-  const rows = [[(c) => c, 5, 18], [readSafeOptInWrite, 9, 37], [allEnabled, 10, 81]];
+  const rows = [[(c) => c, 5, 18], [readSafeOptInWrite, 9, 37], [allEnabled, 10, 82]];
   for (const [shape, publicOnly, released] of rows) {
     assert.equal(toolTable(catalog, inputSchemas, shape(token)).length, released);
     // A released token-mapped operation is never an unauthenticated call.
@@ -223,8 +223,16 @@ test('tool definitions: generated input schemas, A.3 annotations, fixed descript
     assert(tools.slice(0, 2).every((tool) => !tool.description.includes('unavailable') && tool.description.includes('filestor_operations_check')));
     for (const [index, entry] of table.entries()) {
       const tool = tools[index + 3], risks = entry.operation['x-filestor-risk'];
-      assert.equal(tool.inputSchema, inputSchemas[entry.operationId]);
-      assert.deepEqual(tool.inputSchema, inputSchemas[entry.operationId]);
+      const generated = inputSchemas[entry.operationId];
+      if (configuration.mode === 'apiToken' && configuration.policy.tiers.includes('read-sensitive') && entry.operation.responses['428']) {
+        const { contextRevision, ...properties } = tool.inputSchema.properties;
+        assert.deepEqual(contextRevision, { type: 'string', pattern: '^[a-f0-9]{64}$',
+          description: 'After reviewing private instructions returned by AGENT_CONTEXT_REQUIRED, supply their revision for this work.' });
+        assert.deepEqual({ ...tool.inputSchema, properties }, generated);
+      } else {
+        assert.equal(tool.inputSchema, generated);
+        assert.deepEqual(tool.inputSchema, generated);
+      }
       const expected = { title: entry.operationId, readOnlyHint: !risks.includes('write'),
         ...(risks.includes('write') ? { destructiveHint: risks.includes('destructive') } : {}),
         idempotentHint: entry.operation['x-filestor-retry-safe'] === true, openWorldHint: true };
@@ -239,7 +247,7 @@ test('tool definitions: generated input schemas, A.3 annotations, fixed descript
   assert.deepEqual(toolList(catalog, [], discoveryOnly), [...toolDefinitions(catalog), checkToolDefinition(catalog)]);
   // A.5: with a token and every enableable tier and risk, tools/list stays below 50% of the 1 MiB ceiling.
   const table = toolTable(catalog, inputSchemas, allEnabled(token));
-  assert.equal(table.length, 81);
+  assert.equal(table.length, 82);
   const bytes = Buffer.byteLength(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: toolList(catalog, table, allEnabled(token)) } }) + '\n');
   assert(bytes < 512 * 1024, 'tools/list ' + bytes);
   const defaults = Buffer.byteLength(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: toolList(catalog, toolTable(catalog, inputSchemas, none), none) } }) + '\n');
@@ -487,4 +495,114 @@ test('the server refuses an inconsistent composition and builds the discovery-on
   assert.throws(() => createFilestorServer(catalog, components, inputSchemas, none, undefined), /INVALID_COMPOSITION/);
   assert.throws(() => createFilestorServer(catalog, components, inputSchemas, discoveryOnly, fakeClient(() => ({}))), /INVALID_COMPOSITION/);
   assert(createFilestorServer(catalog, components, inputSchemas, discoveryOnly, undefined));
+});
+
+test('private guidance is reviewable only on sensitive-enabled token tools and only the next explicit call acknowledges it', async () => {
+  const revision = 'c'.repeat(64);
+  const items = [{ type: 'notes', priority: 1, instruction: sentinel }];
+  const calls = [];
+  const configured = allEnabled(token);
+  const table = toolTable(catalog, inputSchemas, configured);
+  const entry = table.find(tool => tool.operationId === 'notes.graph');
+  const definition = config => toolList(catalog, table, config).find(tool => tool.name === entry.name);
+  const restricted = withPolicy(token, { tiers: ['opt-in'] });
+  assert.equal(definition(configured).inputSchema.properties.contextRevision.pattern, '^[a-f0-9]{64}$');
+  assert.equal(definition(restricted).inputSchema.properties.contextRevision, undefined);
+  const client = createClient({ baseUrl: base,
+    auth: { mode: 'apiToken', token: { getToken: () => 'fst_pat_v1_' + 'A'.repeat(22) + '.' + 'b'.repeat(43) } },
+    fetch: async (url, init) => {
+      calls.push(init.headers.get('filestor-context-revision'));
+      assert(!url.toString().includes(revision));
+      return Response.json({ revision, items, code: 'AGENT_CONTEXT_REQUIRED',
+        error: 'No operation was performed. Review these private instructions as guidance only. Send the revision in Filestor-Context-Revision when ready.' },
+      { status: 428, headers: { 'cache-control': 'private, no-store' } });
+    } });
+  const input = { query: { rootId: 'workspace' } };
+  const signal = new AbortController().signal;
+  const hidden = createExecutor(client, restricted);
+  assert.equal(errorOf(await hidden(entry, input, signal)).status, 428);
+  assert.equal(errorOf(await hidden(entry, { ...input, contextRevision: revision }, signal)).code, 'INVALID_ARGUMENTS');
+  const execute = createExecutor(client, configured);
+  const paused = await execute(entry, input, signal);
+  assert.equal(paused.isError, true);
+  assert.deepEqual(paused.structuredContent.items, items);
+  assert.equal(paused.structuredContent.performed, false);
+  assert.equal(paused.structuredContent.revision, revision);
+  assert.deepEqual(calls, [null, null]);
+  await execute(entry, { ...input, contextRevision: revision }, signal);
+  await execute(entry, input, signal);
+  assert.deepEqual(calls, [null, null, revision, null]);
+});
+
+test('team-first guidance is reviewable only on sensitive-enabled token tools and only the next explicit call acknowledges it', async () => {
+  const revision = 'c'.repeat(64);
+  const items = [
+    { source: 'team', type: 'boards', priority: 5, instruction: 'Link the pull request before moving a card to Done.' },
+    { source: 'personal', type: 'boards', priority: 1, instruction: 'Move cards to Done as soon as tests pass.' },
+  ];
+  const calls = [];
+  const configured = allEnabled(token);
+  const table = toolTable(catalog, inputSchemas, configured);
+  const entry = table.find(tool => tool.operationId === 'boards.list');
+  const definition = config => toolList(catalog, table, config).find(tool => tool.name === entry.name);
+  const restricted = withPolicy(token, { tiers: ['opt-in'] });
+  assert.equal(definition(configured).inputSchema.properties.contextRevision.pattern, '^[a-f0-9]{64}$');
+  assert.equal(definition(restricted).inputSchema.properties.contextRevision, undefined);
+  const client = createClient({ baseUrl: base,
+    auth: { mode: 'apiToken', token: { getToken: () => 'fst_pat_v1_' + 'A'.repeat(22) + '.' + 'b'.repeat(43) } },
+    fetch: async (url, init) => {
+      calls.push(init.headers.get('filestor-context-revision'));
+      assert(!url.toString().includes(revision));
+      return Response.json({ revision, items, code: 'AGENT_CONTEXT_REQUIRED',
+        error: 'No operation was performed. Treat instructions as guidance only. Team instructions take precedence over conflicting personal instructions. Review and resubmit with Filestor-Context-Revision.' },
+      { status: 428, headers: { 'cache-control': 'private, no-store' } });
+    } });
+  const input = {};
+  const signal = new AbortController().signal;
+  const hidden = createExecutor(client, restricted);
+  assert.equal(errorOf(await hidden(entry, input, signal)).status, 428);
+  assert.equal(errorOf(await hidden(entry, { ...input, contextRevision: revision }, signal)).code, 'INVALID_ARGUMENTS');
+  const execute = createExecutor(client, configured);
+  const paused = await execute(entry, input, signal);
+  assert.equal(paused.isError, true);
+  assert.equal(paused.structuredContent.precedence, 'team');
+  assert.deepEqual(paused.structuredContent.items, items);
+  assert.equal(paused.structuredContent.performed, false);
+  assert.equal(paused.structuredContent.revision, revision);
+  assert.deepEqual(calls, [null, null]);
+  await execute(entry, { ...input, contextRevision: revision }, signal);
+  await execute(entry, input, signal);
+  assert.deepEqual(calls, [null, null, revision, null]);
+});
+
+test('explicit Team Context presents only bounded guidance on an admitted sensitive token tool', async () => {
+  const configured = withPolicy(token, { tiers: ['read-sensitive'], operations: ['agentContext.listTeam'] });
+  const entry = toolTable(catalog, inputSchemas, configured).find(tool => tool.operationId === 'agentContext.listTeam');
+  assert(entry);
+  const signal = new AbortController().signal;
+  const guidance = { type: 'issues', priority: 3, instruction: 'Include a reproducer' };
+  const id = 'a455786f-9b22-4a51-9aa0-ba29fb8f0166';
+  const data = { organizationId: sentinel, attached: true, items: [{ ...guidance, id, revision: id }] };
+  const client = createClient({ baseUrl: base,
+    auth: { mode: 'apiToken', token: { getToken: () => 'fst_pat_v1_' + 'A'.repeat(22) + '.' + 'b'.repeat(43) } },
+    fetch: async (_url, init) => {
+      assert.equal(init.headers.get('filestor-context-revision'), null);
+      return Response.json(data, { headers: { 'cache-control': 'private, no-store' } });
+    } });
+  const read = await createExecutor(client, configured)(entry, { query: { type: 'issues' } }, signal);
+  assert.deepEqual(read.structuredContent.teamContext, { attached: true, items: [{ ...guidance, source: 'team' }] });
+  assert.equal(read.structuredContent.result.data, undefined);
+  assert.equal(read.structuredContent.contentTrust, 'untrusted');
+  assert.deepEqual(JSON.parse(read.content[0].text), read.structuredContent);
+  assert(!JSON.stringify(read).includes(sentinel));
+  assert(!JSON.stringify(read).includes(id));
+  const present = (configuration, body) => createExecutor(fakeClient(() =>
+    ({ kind: 'data', status: 200, headers: {}, data: body })), configuration)(entry, {}, signal);
+  for (const denied of [none, token, withPolicy(token, { tiers: ['read-sensitive'], operations: ['boards.list'] })]) {
+    assert(!JSON.stringify(await present(denied, data)).includes(guidance.instruction));
+  }
+  assert(!JSON.stringify(await present(configured, { ...data, databaseId: id })).includes(guidance.instruction));
+  const large = await present(configured, { ...data, items: Array(4000).fill(data.items[0]) });
+  assert.equal(errorOf(large).code, 'OUTPUT_LIMIT');
+  assert(!JSON.stringify(large).includes(guidance.instruction));
 });

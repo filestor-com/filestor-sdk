@@ -53,7 +53,11 @@ export async function runBoardContext(argv: readonly string[], ports: CallPorts)
       const blocked = admit(id, operation, config, { confirm: false, capture: false, output: false, transfer: false }, ports.capture !== undefined);
       if (blocked !== undefined) return refused(blocked, id);
     }
-    const options = { signal: ports.signal, ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }) };
+    const options = {
+      signal: ports.signal,
+      ...(config.contextRevision === undefined ? {} : { contextRevision: config.contextRevision }),
+      ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
+    };
     let context;
     try {
       // The client is the one the root created; admission above is the

@@ -117,6 +117,7 @@ export const environmentHelp = {
   },
   optional: {
     FILESTOR_CLIENT_LABEL: 'The Filestor-Client label sent beside the token, name[/version]. Defaults to filestor-cli.',
+    FILESTOR_CONTEXT_REVISION: 'Revision of private agent instructions reviewed for this task.',
     FILESTOR_CAPTURE_DIR: 'The private directory that --capture writes full results to.',
     FILESTOR_FRONTEND_ORIGIN: 'The web app origin reported when an operation needs a browser.',
     FILESTOR_ALLOW_LOCALHOST_HTTP: 'Set to 1 to admit an http base URL on a loopback host, for local development.',

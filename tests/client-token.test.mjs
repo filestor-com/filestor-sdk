@@ -16,9 +16,9 @@ const privateHeaders = { 'cache-control': 'no-store', 'referrer-policy': 'no-ref
 const released = Object.keys(catalog).filter((id) => catalog[id]['x-filestor-execution'].modes.apiToken.credentials === 'api-token').sort();
 const blocked = Object.keys(catalog).filter((id) => catalog[id]['x-filestor-execution'].modes.apiToken.reason === 'api-token-proof-blocked').sort();
 
-test('the 113 released operations and the 20 proof-blocked ones are exactly the token-mapped operations', () => {
+test('the 114 released operations and the 20 proof-blocked ones are exactly the token-mapped operations', () => {
   // 72 at the token release; SDK update PR 4 adds the three J/2 operations, PR 5 the three F/2a token branches, PR 6 the G/1 list and cancel, Board I2a the fifteen reads, I2b the ten writes, I2c the ten management operations; the ae37e8a re-pin drops two reads and three management operations.
-  assert.equal(released.length, 113); assert.equal(blocked.length, 20);
+  assert.equal(released.length, 114); assert.equal(blocked.length, 20);
   const mapped = Object.keys(catalog).filter((id) => catalog[id]['x-filestor-auth'].accepted.includes('apiToken')).sort();
   assert.deepEqual([...released, ...blocked].sort(), mapped);
   for (const id of released) assert.equal(catalog[id]['x-filestor-logical-action'].executionSupported, true, id);

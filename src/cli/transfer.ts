@@ -73,7 +73,11 @@ export async function runUpload(argv: readonly string[], ports: CallPorts): Prom
       sourcePath: ports.transfer.localPath(args.file), targetDir: args.targetDir,
       ...(args.name === undefined ? {} : { filename: args.name }), ...(args.overwrite ? { overwrite: true } as const : {}),
     };
-    const options: CallOptionsShape = { signal: ports.signal, ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }) };
+    const options: CallOptionsShape = {
+      signal: ports.signal,
+      ...(config.contextRevision === undefined ? {} : { contextRevision: config.contextRevision }),
+      ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
+    };
     let result: unknown;
     try {
       result = await ports.transfer.uploadFile(client, input, options);
@@ -119,7 +123,11 @@ export async function runBoardImage(argv: readonly string[], ports: CallPorts): 
       sourcePath: ports.transfer.localPath(args.file), boardId: args.boardId, issueId: args.issueId, idempotencyKey: args.idempotencyKey,
       ...(args.name === undefined ? {} : { filename: args.name }),
     };
-    const options: CallOptionsShape = { signal: ports.signal, ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }) };
+    const options: CallOptionsShape = {
+      signal: ports.signal,
+      ...(config.contextRevision === undefined ? {} : { contextRevision: config.contextRevision }),
+      ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
+    };
     let result: unknown;
     try {
       result = await ports.transfer.uploadBoardImageFile(client, input, options);
@@ -170,6 +178,7 @@ export async function runDownload(argv: readonly string[], ports: CallPorts): Pr
     }
     const options: DownloadOptionsShape = {
       signal: ports.signal,
+      ...(config.contextRevision === undefined ? {} : { contextRevision: config.contextRevision }),
       ...(args.overwrite ? { overwrite: true } as const : {}),
       ...(args.maxBytes === undefined ? {} : { maxBytes: args.maxBytes }),
       ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
@@ -246,6 +255,7 @@ export async function runList(argv: readonly string[], ports: CallPorts): Promis
     };
     const options = {
       signal: ports.signal,
+      ...(config.contextRevision === undefined ? {} : { contextRevision: config.contextRevision }),
       ...(args.maxPages === undefined ? {} : { maxPages: args.maxPages }),
       ...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
       ...(args.retry ? { retry: {} } : {}),

@@ -47,11 +47,11 @@ const failures = {
   network: () => { throw new TypeError('fetch failed ' + secret, { cause: { code: 'ECONNRESET' } }); },
 };
 
-test('the catalog has exactly the 50 retry-safe GET operations', () => {
+test('the catalog has exactly the 51 retry-safe GET operations', () => {
   // L1c adds four: account.profile.get, account.linkedAccounts.list, apiToken.self.get and apiToken.owned.list; L1g adds account.organizations.list;
   // SDK update PR 4 adds account.sessions.list (decision U5: only the GET).
   // FIX-44 adds the 17 Board GETs (docs/design/board-read-retry.md section 3); the ae37e8a re-pin drops the two GitHub source reads; custom states add boards.getLayout.
-  assert.equal(retrySafeIds.length, 50);
+  assert.equal(retrySafeIds.length, 51);
   assert(retrySafeIds.includes('account.sessions.list') && !retrySafeIds.includes('account.sessions.revokeAll'));
   const boardGets = ids.filter((id) => /^board/.test(id) && catalog[id].method === 'GET');
   assert.equal(boardGets.length, 16);

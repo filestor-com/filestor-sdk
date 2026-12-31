@@ -57,7 +57,7 @@ try {
  assert.deepEqual(manifest.bin,{'filestor-mcp':'bin/filestor-mcp.mjs'});
  assert.deepEqual(manifest.peerDependencies,{'@filestor/sdk':'0.1.0'});
  assert.deepEqual(manifest.dependencies,{'@modelcontextprotocol/sdk':'1.31.0'});assert.deepEqual(manifest.bundleDependencies,['@modelcontextprotocol/sdk']);
- execFileSync(process.execPath,['--input-type=module','-e',"import assert from 'node:assert/strict';import {operationCatalog} from '@filestor/sdk/contract';assert.equal(Object.keys(operationCatalog).length,230);assert(Object.isFrozen(operationCatalog));"],{cwd:consumer});
+ execFileSync(process.execPath,['--input-type=module','-e',"import assert from 'node:assert/strict';import {operationCatalog} from '@filestor/sdk/contract';assert.equal(Object.keys(operationCatalog).length,231);assert(Object.isFrozen(operationCatalog));"],{cwd:consumer});
  const {protocolSmoke,executionSmoke,policySmoke,fileSmoke,boardSmoke,raw,lines,initialize,initialized,call}=await import('../tests/protocol-helper.mjs');
  const entry=path.join(installed,'bin/filestor-mcp.mjs');await protocolSmoke(entry);
  // Execution through the installed binary and its installed SDK peer: the default read-safe table with a token, a public read with no credential,
@@ -68,8 +68,8 @@ try {
  // File tools through the installed binary: operator roots accepted, both released file tools listed with a token and API_TOKEN_REQUIRED without one, a missing root refused.
  await fileSmoke(entry);
  await boardSmoke(entry);
- const final=await raw(lines(initialize,initialized,call),{entry});assert.equal(final.code,0);assert.equal(final.stderr,'');assert.equal(final.stdout.trim().split('\n').map(JSON.parse).find(x=>x.id===2).result.structuredContent.operations.length,230);
- const partial=await raw(lines(initialize,initialized,call)+'{"PRIVATE_TRAILING":',{entry});assert.equal(partial.code,1);assert.equal(partial.stderr,'MCP_DISCOVERY_FAILED\n');const admitted=partial.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(admitted.map(x=>x.id).sort(),[1,2]);assert.equal(admitted.find(x=>x.id===2).result.structuredContent.operations.length,230);assert(!partial.stdout.includes('PRIVATE_TRAILING'));
+ const final=await raw(lines(initialize,initialized,call),{entry});assert.equal(final.code,0);assert.equal(final.stderr,'');assert.equal(final.stdout.trim().split('\n').map(JSON.parse).find(x=>x.id===2).result.structuredContent.operations.length,231);
+ const partial=await raw(lines(initialize,initialized,call)+'{"PRIVATE_TRAILING":',{entry});assert.equal(partial.code,1);assert.equal(partial.stderr,'MCP_DISCOVERY_FAILED\n');const admitted=partial.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(admitted.map(x=>x.id).sort(),[1,2]);assert.equal(admitted.find(x=>x.id===2).result.structuredContent.operations.length,231);assert(!partial.stdout.includes('PRIVATE_TRAILING'));
  // Without the bundled graph, the identical offline workflow must fail.
  const unbundled=path.join(temporary,'unbundled package'),refused=path.join(temporary,'refused consumer');
  await mkdir(unbundled);await mkdir(refused);await writeFile(path.join(refused,'package.json'),'{"private":true,"type":"module"}\n');
@@ -79,5 +79,5 @@ try {
  assert.equal(bad.bundled.length,0);
  assert.throws(()=>npm(['install',sdkTar,path.join(unbundled,bad.filename),'--offline','--ignore-scripts','--package-lock=true'],refused,true,consumerCache),error=>error.status!==0 && /ENOTCACHED/.test(String(error.stderr)),'unbundled runtime must not resolve from the empty offline consumer cache');
  assert.deepEqual(await readFile(path.join(companion,'package-lock.json')),lockBefore,'verification must not rewrite lock');
- console.log('Installed MCP verified: discovery-only three tools, 230 metadata operations, a default read-safe execution against a loopback fixture (18 tools with a token, a released read with exactly the bearer token, a malformed token refused before any request), refusals and a check report, an operator policy (opt-in write, allowlist, never-enableable refusal), released file tools with operator roots and a token (API_TOKEN_REQUIRED without one) and a refused missing root, the Board work-context tool under a policy admitting every Board read (absent when one is left out), exact peer, bundled runtime, empty-cache offline consumer, paths with spaces, sticky no-network, EOF completion.');
+ console.log('Installed MCP verified: discovery-only three tools, 231 metadata operations, a default read-safe execution against a loopback fixture (18 tools with a token, a released read with exactly the bearer token, a malformed token refused before any request), refusals and a check report, an operator policy (opt-in write, allowlist, never-enableable refusal), released file tools with operator roots and a token (API_TOKEN_REQUIRED without one) and a refused missing root, the Board work-context tool under a policy admitting every Board read (absent when one is left out), exact peer, bundled runtime, empty-cache offline consumer, paths with spaces, sticky no-network, EOF completion.');
 } finally {await rm(temporary,{recursive:true,force:true});}

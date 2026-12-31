@@ -11,7 +11,7 @@ test('official client initializes, lists exactly two tools and repeats safe meta
 test('a complete final call followed by EOF delivers both complete responses then exits',async()=>{
  const r=await raw(lines(initialize,initialized,call));assert.equal(r.code,0);assert.equal(r.signal,null);assert.equal(r.stderr,'');
  const messages=r.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(messages.map(x=>x.id).sort(),[1,2]);
- assert.equal(messages.find(x=>x.id===2).result.structuredContent.operations.length, 230);
+ assert.equal(messages.find(x=>x.id===2).result.structuredContent.operations.length, 231);
  for(const m of messages)assert(Buffer.byteLength(JSON.stringify(m)+'\n')<=1024*1024);
 });
 test('malformed, incomplete and oversized input terminate without reflecting bytes',async()=>{
@@ -36,7 +36,7 @@ test('invalid tools/call and tools/list params are JSON-RPC Invalid params witho
  assert.equal(r.code,0);assert.equal(r.stderr,'');assert(!r.stdout.includes('SECRET_SENTINEL'));
  const messages=new Map(r.stdout.trim().split('\n').map(JSON.parse).map(x=>[x.id,x]));
  for(const {id} of requests)assert.deepEqual(messages.get(id).error,{code:-32602,message:'REQUEST_REJECTED'},String(id));
- assert.equal(messages.get(40).result.structuredContent.operations.length, 230);
+ assert.equal(messages.get(40).result.structuredContent.operations.length, 231);
 });
 test('write throws, callback failures and error events fail without raw details',async()=>{
  for(const kind of ['throw','callback','event']){
@@ -109,7 +109,7 @@ test('incomplete trailing EOF drains admitted calls before fixed failure',async(
  const r=await raw(lines(initialize,initialized,call)+'{"SECRET_SENTINEL":');
  assert.equal(r.code,1);assert.equal(r.signal,null);assert.equal(r.stderr,'MCP_DISCOVERY_FAILED\n');
  const messages=r.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(messages.map(x=>x.id).sort(),[1,2]);
- assert.equal(messages.find(x=>x.id===2).result.structuredContent.operations.length, 230);
+ assert.equal(messages.find(x=>x.id===2).result.structuredContent.operations.length, 231);
  assert(!r.stdout.includes('SECRET_SENTINEL'));
 });
 test('incomplete trailing EOF retains an admitted response until its write callback',async()=>{
@@ -125,7 +125,7 @@ test('stale cancellations do not suppress later same-ID requests in one input ba
  const r=await raw(lines(initialize,initialized,{jsonrpc:'2.0',method:'notifications/cancelled',params:{requestId:2}},call));
  assert.equal(r.code,0);assert.equal(r.stderr,'');
  const messages=r.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(messages.map(x=>x.id).sort(),[1,2]);
- assert.equal(messages.find(x=>x.id===2).result.structuredContent.operations.length, 230);
+ assert.equal(messages.find(x=>x.id===2).result.structuredContent.operations.length, 231);
 });
 test('stale cancellation and SDK-ignored IDs retain deferred response ownership',async()=>{
  for(const id of [2,0,'']){
@@ -141,7 +141,7 @@ test('stale cancellation and SDK-ignored IDs retain deferred response ownership'
  }
  for(const id of [0,'']){
   const r=await raw(lines(initialize,initialized,{...call,id},{jsonrpc:'2.0',method:'notifications/cancelled',params:{requestId:id}}));
-  assert.equal(r.code,0);assert.equal(r.stdout.trim().split('\n').map(JSON.parse).find(x=>x.id===id).result.structuredContent.operations.length, 230);
+  assert.equal(r.code,0);assert.equal(r.stdout.trim().split('\n').map(JSON.parse).find(x=>x.id===id).result.structuredContent.operations.length, 231);
  }
 });
 function fakeChild(){
